@@ -1,0 +1,63 @@
+# Master config. A run is this file merged with `key=value` overrides.
+# Any dotted field is a valid sweep axis.
+
+seed: 0
+run_name: dev
+out_dir: outputs
+data_dir: data
+device: auto            # auto | cuda | cpu
+
+# --- the three models (spec section 2) ---------------------------------
+model_mode: fm          # fm | rfm | pbfm
+lambda_phys: 0.1        # residual weight for RFM (ignored by FM and by PBFM/ConFIG)
+unroll_steps: 3         # PBFM: ODE steps unrolled to t=1 for the residual endpoint
+                        # (Jensen's gap, Baldan et al. 2026). Only used in pbfm mode.
+alpha_div: 1.0          # weight on the incompressibility term inside L_phys
+time_scheme: midpoint   # explicit | implicit | midpoint (residual time discretisation)
+
+data:
+  resolution: 64
+  dt: 0.01
+  forcing_k: 4           # Kolmogorov forcing wavenumber
+  forcing_amp: 1.0
+  ic_k_peak: 4.0
+  warmup: 50
+  traj_len: 40           # frames per trajectory (must exceed rollout_horizon)
+  re_train: [100, 200, 300, 400, 500]   # training Reynolds values (nu = 1/Re)
+  n_traj_train: 6        # trajectories per Re (train)
+  n_traj_val: 2          # trajectories per Re (in-distribution val)
+  base_re_eval: 300      # Re of the in-distribution evaluation regime
+
+model:
+  name: unet
+  width: 48
+  cond_dim: 128
+
+train:
+  epochs: 100
+  batch_size: 32
+  lr: 2.0e-4
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  use_amp: true          # fm/rfm only; pbfm forces fp32 for gradient surgery
+  num_workers: 0         # Windows-safe default
+  conflict_every: 50     # steps between cos(theta) gradient-conflict logs (Fig 2)
+
+sample:
+  method: euler          # euler | midpoint | rk4 | dopri5 (dopri5 needs torchdiffeq)
+  nfe_list: [1, 2, 4, 8, 16, 32, 64]   # NFE scaling sweep (spec section 6-7)
+  eval_nfe: 16           # NFE used for the OOD-severity sweeps and rollout
+  n_samples: 64          # generated samples per metric evaluation
+  rollout_horizon: 20    # autoregressive steps for long-horizon stability (Fig 12)
+  rollout_n_traj: 8
+  threshold: 0.3         # relative-L2 level defining failure / breaking point
+
+ood:                      # four categories kept separate (spec section 5)
+  categories: [param, ic, forcing, resolution]
+  # Extended severity to push past the point where the earlier delta<=1 range broke
+  # nothing. delta=2 -> param Re up to 3x train max, ic_k_peak 3x, forcing 3x,
+  # resolution up to 3x (192). Raise further if breaking points are still not reached.
+  deltas: [0.0, 0.5, 1.0, 1.5, 2.0]
+  n_traj: 2               # eval trajectories per OOD regime
+  m_crit_rel_l2: 0.3      # breaking-point threshold on relative L2
+  m_crit_residual: 2.0

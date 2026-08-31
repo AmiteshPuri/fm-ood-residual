@@ -1,0 +1,17 @@
+# Lambda cliff sweep (spec section 21, Figure 9).
+# A dense grid around the 0.01 -> 0.1 transition where the naive residual flips
+# from helping-on-every-axis to collapsing, to pin the cliff location. Model is
+# RFM (naive weighting); solver is euler (from default); lambda=0 is the FM
+# baseline. Writes to a dedicated folder.
+#
+# Compute note: 8 lambdas x 3 seeds = 24 runs, each with the full NFE + extended
+# OOD evaluation. Trim seeds or lambdas if this is too heavy.
+base_config: configs/default.yaml
+out_dir: outputs_lambda
+grid:
+  lambda_phys: [0.0, 0.005, 0.01, 0.02, 0.03, 0.05, 0.07, 0.1]
+  seed: [0, 1, 2]
+fixed:
+  model_mode: rfm
+  sample.method: euler
+run_name_keys: [lambda_phys, seed]

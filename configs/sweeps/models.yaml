@@ -1,0 +1,14 @@
+# Clean three-model comparison (spec sections 2, 25).
+# Single solver (euler, inherited from default) and a lambda INSIDE the working
+# band (0.005 -- the earlier lambda=0.1 sat past the stability cliff), so FM vs
+# RFM vs PBFM is a fair, confound-free comparison over 5 seeds. Writes to a
+# dedicated folder so it never mixes with the earlier exploratory batch.
+base_config: configs/default.yaml
+out_dir: outputs_models
+grid:
+  model_mode: [fm, rfm, pbfm]
+  seed: [0, 1, 2, 3, 4]
+fixed:
+  lambda_phys: 0.005
+  sample.method: euler
+run_name_keys: [model_mode, seed]

@@ -1,0 +1,10 @@
+torch>=2.1
+numpy>=1.24
+omegaconf>=2.3
+plotly>=5.18
+pandas>=2.0
+kaleido>=0.2            # static image export for plotly (saves figures/*.png)
+nbformat>=5.9
+torchdiffeq>=0.2        # optional: only needed for the adaptive dopri5 solver
+conflictfree            # ConFIG conflict-free gradient utilities (Liu et al. 2025); code
+                        # falls back to a built-in closed-form ConFIG if not installed

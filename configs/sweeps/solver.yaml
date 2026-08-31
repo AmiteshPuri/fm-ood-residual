@@ -1,0 +1,13 @@
+# Solver dependence (spec section 30): the NFE/quality result should not be
+# an accident of one discretisation. Sweep the ODE solver x model so the
+# NFE-scaling figures can be compared across Euler / RK4 (and dopri5 if
+# torchdiffeq is installed).
+base_config: configs/default.yaml
+out_dir: outputs_solver
+grid:
+  sample.method: [euler, rk4]
+  model_mode: [fm, rfm]
+  seed: [0, 1, 2]
+fixed:
+  lambda_phys: 0.1
+run_name_keys: [method, model_mode, seed]
